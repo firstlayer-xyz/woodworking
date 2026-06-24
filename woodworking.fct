@@ -92,3 +92,23 @@ fn Dowel(diameter Length, length Length, species String = "birch") Board {
     var cyl = Cylinder(d: diameter, h: length).Rotate(y: 90 deg).Color(c: speciesColor(species: species))
     return Board{solid: cyl, label: "dowel", species: species}.withSolid(s: cyl)
 }
+
+# ---------------------------------------------------------------------------
+# Cuts
+# ---------------------------------------------------------------------------
+
+# Square crosscut perpendicular to the length at distance `at` from the left (x=0) end.
+fn Board.Crosscut(at Length, keep String = "left") Board {
+    var parts = self.solid.SplitByPlane(normal: Vec3{x: 1}, offset: at)
+    var piece = parts[1]                 # below the plane: x < at  (left)
+    if keep == "right" { piece = parts[0] }
+    return self.withSolid(s: piece)
+}
+
+# Rip cut parallel to the length, setting the width to `width`.
+fn Board.Rip(width Length, keep String = "front") Board {
+    var parts = self.solid.SplitByPlane(normal: Vec3{y: 1}, offset: width)
+    var piece = parts[1]                 # below: y < width  (front)
+    if keep == "back" { piece = parts[0] }
+    return self.withSolid(s: piece)
+}
