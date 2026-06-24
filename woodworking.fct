@@ -1,1 +1,57 @@
 # woodworking — a Facet library for dimensional lumber, cuts, joinery, and assembly.
+#
+# Every piece of stock is a Board: a Solid in a fixed local frame —
+# length → +X, width → +Y, thickness → +Z, with bbox-min at the origin.
+# A consistent 6-face vocabulary is used by every method:
+#   "left"  end at x=0      "right" end at x=L
+#   "front" edge at y=0     "back"  edge at y=W
+#   "bottom" face at z=0     "top"   face at z=T
+# Materials are constructors that return a Board; cuts and joinery are methods
+# that modify the geometry and re-anchor to the origin; .Solid() exits to the
+# stdlib for placement (Move / Rotate / Align / Union).
+
+type Board {
+    solid Solid
+    label String
+    species String
+}
+
+# Wood-tone color for a species name. Unknown species is a hard error.
+fn speciesColor(species String) Color {
+    if species == "pine"    { return Color(hex: "#d9b380") }
+    if species == "oak"     { return Color(hex: "#c19a6b") }
+    if species == "walnut"  { return Color(hex: "#5c4033") }
+    if species == "maple"   { return Color(hex: "#e8d9b0") }
+    if species == "birch"   { return Color(hex: "#e8d6a0") }
+    if species == "cherry"  { return Color(hex: "#7b3f2f") }
+    if species == "plywood" { return Color(hex: "#c8a96a") }
+    if species == "mdf"     { return Color(hex: "#b89a72") }
+    if species == "osb"     { return Color(hex: "#caa46a") }
+    assert false, "woodworking: unknown species " + species
+    return Color(hex: "#000000")
+}
+
+# Generic milled board: thickness → Z, width → Y, length → X, corner at origin.
+fn Board(thickness, width, length Length) Board {
+    var s = Cube(x: length, y: width, z: thickness).Color(c: speciesColor(species: "pine"))
+    return Board{solid: s, label: "", species: "pine"}
+}
+
+fn Board.Solid() Solid { return self.solid }
+fn Board.Length() Length { return self.solid.Width() }     # X extent
+fn Board.Width() Length { return self.solid.Depth() }      # Y extent
+fn Board.Thickness() Length { return self.solid.Height() } # Z extent
+
+fn Board.Named(label String) Board {
+    return Board{solid: self.solid, label: label, species: self.species}
+}
+
+fn Board.Species(name String) Board {
+    return Board{solid: self.solid.Color(c: speciesColor(species: name)), label: self.label, species: name}
+}
+
+# Rewrap a modified solid: re-anchor bbox-min to the origin, keep metadata.
+fn Board.withSolid(s Solid) Board {
+    var a = s.AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+    return Board{solid: a, label: self.label, species: self.species}
+}
