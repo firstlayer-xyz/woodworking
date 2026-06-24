@@ -182,3 +182,44 @@ fn Board.Rabbet(width, depth Length, side String) Board {
     if side == "right" { cutter = Cube(x: width, y: self.Width() + 0.02 in, z: depth + 0.02 in).Move(x: self.Length() - width + 0.01 in, y: 0 - 0.01 in, z: z) }
     return self.withSolid(s: self.solid - cutter)
 }
+
+# ---------------------------------------------------------------------------
+# Joinery
+# ---------------------------------------------------------------------------
+
+# A tenon spec, shared by Board.Tenon and Board.Mortise so the pair always fits.
+type Tenon {
+    length Length
+    width Length
+    thickness Length
+    clearance Length
+}
+
+fn Tenon(length, width, thickness Length, clearance Length = 0.2 mm) Tenon {
+    return Tenon{length: length, width: width, thickness: thickness, clearance: clearance}
+}
+
+# Cut a centered tenon (tongue) at the chosen end: remove the end shoulders, keep the tongue.
+fn Board.Tenon(t Tenon, end String = "right") Board {
+    var L = self.Length()
+    var x0 = L - t.length                 # right end: end block starts here
+    if end == "left" { x0 = 0 mm }
+    var endBlock = Cube(x: t.length + 0.01 in, y: self.Width() + 0.02 in, z: self.Thickness() + 0.02 in)
+        .Move(x: x0 - 0.005 in, y: 0 - 0.01 in, z: 0 - 0.01 in)
+    var cy = (self.Width() - t.width) / 2
+    var cz = (self.Thickness() - t.thickness) / 2
+    var tongue = Cube(x: t.length, y: t.width, z: t.thickness).Move(x: x0, y: cy, z: cz)
+    return self.withSolid(s: (self.solid - endBlock) + tongue)
+}
+
+# Cut a mortise pocket (sized to the tenon + clearance) into a wide face, centered at X=`at`.
+fn Board.Mortise(t Tenon, at Length, face String = "top") Board {
+    var c = t.clearance
+    var depth = t.length + c
+    var z = self.Thickness() - depth      # top
+    if face == "bottom" { z = 0 - 0.01 in }
+    var cy = (self.Width() - (t.width + c)) / 2
+    var pocket = Cube(x: t.thickness + c, y: t.width + c, z: depth + 0.01 in)
+        .Move(x: at - (t.thickness + c) / 2, y: cy, z: z)
+    return self.withSolid(s: self.solid - pocket)
+}
