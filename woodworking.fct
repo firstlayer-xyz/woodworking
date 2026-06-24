@@ -42,6 +42,9 @@ fn Board.Length() Length { return self.solid.Width() }     # X extent
 fn Board.Width() Length { return self.solid.Depth() }      # Y extent
 fn Board.Thickness() Length { return self.solid.Height() } # Z extent
 
+# Enclosed volume (defaults to cubic mm; pass `unit: 1 in` for cubic inches).
+fn Board.Volume(unit Length = 1 mm) Number { return self.solid.Volume(unit: unit) }
+
 fn Board.Named(label String) Board {
     return Board{solid: self.solid, label: label, species: self.species}
 }
@@ -50,9 +53,11 @@ fn Board.Species(name String) Board {
     return Board{solid: self.solid.Color(c: speciesColor(species: name)), label: self.label, species: name}
 }
 
-# Rewrap a modified solid: re-anchor bbox-min to the origin, keep metadata.
+# Rewrap a modified solid: re-anchor bbox-min to the origin, recolor freshly cut
+# faces to the wood tone, and keep metadata.
 fn Board.withSolid(s Solid) Board {
     var a = s.AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+        .Color(c: speciesColor(species: self.species))
     return Board{solid: a, label: self.label, species: self.species}
 }
 
@@ -111,4 +116,34 @@ fn Board.Rip(width Length, keep String = "front") Board {
     var piece = parts[1]                 # below: y < width  (front)
     if keep == "back" { piece = parts[0] }
     return self.withSolid(s: piece)
+}
+
+# Miter: angled cut across the width (saw rotated about Z) at the chosen end.
+fn Board.Miter(angle Angle, end String = "right") Board {
+    var L = self.Length()
+    var n = Vec3{x: Cos(a: angle), y: Sin(a: angle), z: 0}
+    var off = L * Cos(a: angle)
+    var idx = 1
+    if end == "left" {
+        n = Vec3{x: Cos(a: angle), y: 0 - Sin(a: angle), z: 0}
+        off = 0 mm
+        idx = 0
+    }
+    var parts = self.solid.SplitByPlane(normal: n, offset: off)
+    return self.withSolid(s: parts[idx])
+}
+
+# Bevel: angled cut through the thickness (saw blade tilted about Y) at the chosen end.
+fn Board.Bevel(angle Angle, end String = "right") Board {
+    var L = self.Length()
+    var n = Vec3{x: Cos(a: angle), y: 0, z: Sin(a: angle)}
+    var off = L * Cos(a: angle)
+    var idx = 1
+    if end == "left" {
+        n = Vec3{x: Cos(a: angle), y: 0, z: 0 - Sin(a: angle)}
+        off = 0 mm
+        idx = 0
+    }
+    var parts = self.solid.SplitByPlane(normal: n, offset: off)
+    return self.withSolid(s: parts[idx])
 }
