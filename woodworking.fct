@@ -147,3 +147,38 @@ fn Board.Bevel(angle Angle, end String = "right") Board {
     var parts = self.solid.SplitByPlane(normal: n, offset: off)
     return self.withSolid(s: parts[idx])
 }
+
+# Z of a depth-`depth` cutter seated against the chosen wide face.
+fn faceZ(b Board, depth Length, face String) Length {
+    var z = b.Thickness() - depth          # top
+    if face == "bottom" { z = 0 - 0.01 in }
+    return z
+}
+
+# Dado: channel across the board (full width), centered at X=`at`.
+fn Board.Dado(width, depth, at Length, face String = "top") Board {
+    var z = faceZ(b: self, depth: depth, face: face)
+    var cutter = Cube(x: width, y: self.Width() + 0.02 in, z: depth + 0.02 in)
+        .Move(x: at - width / 2, y: 0 - 0.01 in, z: z)
+    return self.withSolid(s: self.solid - cutter)
+}
+
+# Groove: channel along the board (full length), centered at Y=`at`.
+fn Board.Groove(width, depth, at Length, face String = "top") Board {
+    var z = faceZ(b: self, depth: depth, face: face)
+    var cutter = Cube(x: self.Length() + 0.02 in, y: width, z: depth + 0.02 in)
+        .Move(x: 0 - 0.01 in, y: at - width / 2, z: z)
+    return self.withSolid(s: self.solid - cutter)
+}
+
+# Rabbet: an L-notch removed from the top down the chosen long edge.
+# side ∈ "front"/"back" (a Y edge, runs full length) or "left"/"right" (an X edge, runs full width).
+fn Board.Rabbet(width, depth Length, side String) Board {
+    var z = self.Thickness() - depth
+    var cutter = Cube(x: self.Length() + 0.02 in, y: width, z: depth + 0.02 in)
+        .Move(x: 0 - 0.01 in, y: 0 - 0.01 in, z: z)
+    if side == "back"  { cutter = cutter.Move(y: self.Width() - width + 0.02 in) }
+    if side == "left"  { cutter = Cube(x: width, y: self.Width() + 0.02 in, z: depth + 0.02 in).Move(x: 0 - 0.01 in, y: 0 - 0.01 in, z: z) }
+    if side == "right" { cutter = Cube(x: width, y: self.Width() + 0.02 in, z: depth + 0.02 in).Move(x: self.Length() - width + 0.01 in, y: 0 - 0.01 in, z: z) }
+    return self.withSolid(s: self.solid - cutter)
+}
