@@ -55,3 +55,27 @@ fn Board.withSolid(s Solid) Board {
     var a = s.AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
     return Board{solid: a, label: self.label, species: self.species}
 }
+
+# ---------------------------------------------------------------------------
+# Materials
+# ---------------------------------------------------------------------------
+
+# US softwood nominal → milled actual size (a single rule, not a table):
+# nominal < 2 → −0.25 in; 2..6 → −0.5 in; > 6 → −0.75 in.
+fn milled(nominal Number) Length {
+    var m = nominal - 0.25
+    if nominal >= 2 && nominal <= 6 { m = nominal - 0.5 }
+    if nominal > 6 { m = nominal - 0.75 }
+    return m * 1 in
+}
+
+# Named dimensional lumber: "2x4" → milled 1.5in × 3.5in board of the given length.
+# Any well-formed "TxW" nominal pair works; malformed input is a hard error.
+fn Lumber(size String, length Length) Board {
+    var parts = size.ToLower().Split(delimiter: "x")
+    assert Size(of: parts) == 2, "woodworking: lumber size must look like \"2x4\""
+    var t = Number(from: parts[0])
+    var w = Number(from: parts[1])
+    assert t > 0 && w > 0, "woodworking: lumber nominal dims must be positive"
+    return Board(thickness: milled(nominal: t), width: milled(nominal: w), length: length).Named(label: size)
+}
