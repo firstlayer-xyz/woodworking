@@ -79,3 +79,16 @@ fn Lumber(size String, length Length) Board {
     assert t > 0 && w > 0, "woodworking: lumber nominal dims must be positive"
     return Board(thickness: milled(nominal: t), width: milled(nominal: w), length: length).Named(label: size)
 }
+
+# A flat sheet good (plywood/mdf/osb). Defaults to a 4ft × 8ft panel.
+fn Sheet(thickness Length, width Length = 48 in, length Length = 96 in, material String = "plywood") Board {
+    return Board(thickness: thickness, width: width, length: length)
+        .Species(name: material)
+        .Named(label: material + " sheet")
+}
+
+# Round stock: a cylinder lying along +X, wrapped as a Board.
+fn Dowel(diameter Length, length Length, species String = "birch") Board {
+    var cyl = Cylinder(d: diameter, h: length).Rotate(y: 90 deg).Color(c: speciesColor(species: species))
+    return Board{solid: cyl, label: "dowel", species: species}.withSolid(s: cyl)
+}
