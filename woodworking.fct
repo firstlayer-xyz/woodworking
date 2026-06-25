@@ -223,3 +223,25 @@ fn Board.Mortise(t Tenon, at Length, face String = "top") Board {
         .Move(x: at - (t.thickness + c) / 2, y: cy, z: z)
     return self.withSolid(s: self.solid - pocket)
 }
+
+# End half-lap: remove half the thickness over `length` from the chosen end/face.
+fn Board.HalfLap(length Length, end String = "right", face String = "top") Board {
+    var half = self.Thickness() / 2
+    var x0 = self.Length() - length       # right
+    if end == "left" { x0 = 0 - 0.01 in }
+    var z = self.Thickness() - half       # top
+    if face == "bottom" { z = 0 - 0.01 in }
+    var cutter = Cube(x: length + 0.01 in, y: self.Width() + 0.02 in, z: half + 0.01 in)
+        .Move(x: x0, y: 0 - 0.01 in, z: z)
+    return self.withSolid(s: self.solid - cutter)
+}
+
+# Cross (mid) half-lap: remove half the thickness over a `width` band centered at X=`at`.
+fn Board.CrossLap(width Length, at Length, face String = "top") Board {
+    var half = self.Thickness() / 2
+    var z = self.Thickness() - half       # top
+    if face == "bottom" { z = 0 - 0.01 in }
+    var cutter = Cube(x: width, y: self.Width() + 0.02 in, z: half + 0.01 in)
+        .Move(x: at - width / 2, y: 0 - 0.01 in, z: z)
+    return self.withSolid(s: self.solid - cutter)
+}
