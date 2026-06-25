@@ -1,0 +1,21 @@
+# Mitered picture frame.
+# NOTE: pin the import to a release SHA once published
+# (e.g. @a1b2c3d). @main is shown here pre-release.
+var W = lib "github.com/firstlayer-xyz/woodworking@main"
+
+# Four identical rails, each mitered 45° at both ends, placed by 90° rotations
+# about the frame center so the miters mate at the corners.
+fn Main(opening Length = 8 in, stockW Length = 1.5 in, thickness Length = 0.75 in) Solid {
+    var S = opening + 2 * stockW                       # outer dimension (square)
+    var rail = W.Board(thickness: thickness, width: stockW, length: S).Species(name: "walnut")
+        .Miter(angle: 45 deg, end: "left")
+        .Miter(angle: 45 deg, end: "right")
+    var s = rail.Solid()
+    var center = Vec3{x: S / 2, y: S / 2}
+    return Union(arr: [
+        s,
+        s.Rotate(z: 90 deg, around: center),
+        s.Rotate(z: 180 deg, around: center),
+        s.Rotate(z: 270 deg, around: center),
+    ])
+}
