@@ -1,0 +1,34 @@
+# Finger-jointed (box-joint) box with an inset bottom panel.
+# NOTE: pin the import to a release SHA once published. @main is shown pre-release.
+var W = lib "github.com/firstlayer-xyz/woodworking@main"
+
+# Stand a flat panel (X=length, Y=height, Z=thickness) up into a wall
+# (X=length, Y=thickness, Z=height), corner-anchored at the origin.
+fn standUp(s Solid) Solid {
+    return s.Rotate(x: 90 deg).AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+}
+
+fn Main(side Length = 6 in, height Length = 3 in, wall Length = 0.5 in) Solid {
+    var fingers = 6
+    # Two complementary wall types so the corners interlock.
+    var panelA = W.Sheet(thickness: wall, width: height, length: side, material: "plywood")
+        .FingerJoint(count: fingers, depth: wall, end: "left", offset: false)
+        .FingerJoint(count: fingers, depth: wall, end: "right", offset: false)
+    var panelB = W.Sheet(thickness: wall, width: height, length: side, material: "plywood")
+        .FingerJoint(count: fingers, depth: wall, end: "left", offset: true)
+        .FingerJoint(count: fingers, depth: wall, end: "right", offset: true)
+
+    var a = standUp(s: panelA.Solid())
+    var b = standUp(s: panelB.Solid()).Rotate(z: 90 deg)
+        .AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+
+    var front = a
+    var back  = a.Move(y: side - wall)
+    var left  = b
+    var right = b.Move(x: side - wall)
+
+    var bottom = W.Sheet(thickness: wall, width: side - 2 * wall, length: side - 2 * wall, material: "plywood")
+        .Solid().Move(x: wall, y: wall, z: 0 mm)
+
+    return Union(arr: [front, back, left, right, bottom])
+}
