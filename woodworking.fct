@@ -265,3 +265,16 @@ fn Board.FingerJoint(count Number, depth Length, end String = "right", offset Bo
     var all = fold a, b cutters { yield a + b }
     return self.withSolid(s: self.solid - all)
 }
+
+# Pocket-screw hole: an angled bore entering the bottom face near `at`, aimed at the end.
+fn Board.PocketHole(at Length, angle Angle = 15 deg, diameter Length = 0.25 in, end String = "right") Board {
+    var len = self.Thickness() * 4
+    var drill = Cylinder(d: diameter, h: len)        # along +Z
+        .AlignCenter(pos: Vec3{})                     # center at origin
+        .Rotate(y: 90 deg - angle)                    # tilt toward +X
+    var dir = 1
+    if end == "left" { dir = 0 - 1 }
+    var tip = at + dir * self.Thickness()
+    var bore = drill.Move(x: tip, y: self.Width() / 2, z: 0 mm)
+    return self.withSolid(s: self.solid - bore)
+}
