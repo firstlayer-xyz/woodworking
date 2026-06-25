@@ -278,3 +278,31 @@ fn Board.PocketHole(at Length, angle Angle = 15 deg, diameter Length = 0.25 in, 
     var bore = drill.Move(x: tip, y: self.Width() / 2, z: 0 mm)
     return self.withSolid(s: self.solid - bore)
 }
+
+# ---------------------------------------------------------------------------
+# Assembly — cut sheet (BOM)
+# ---------------------------------------------------------------------------
+
+# Format a Length as inches with two decimals (e.g. 1.5 in → "1.5").
+fn inchStr(x Length) String {
+    var n = Round(n: Number(from: x) / 25.4 * 100) / 100
+    return String(a: n)
+}
+
+# A board's label line: "<name>  T x W x L in".
+fn dimLabel(b Board) String {
+    return b.label + "  " + inchStr(x: b.Thickness()) + " x " + inchStr(x: b.Width()) + " x " + inchStr(x: b.Length()) + " in"
+}
+
+# A renderable cut sheet: each board laid flat with its dimension label, in a column.
+fn CutSheet(parts []Board) []Solid {
+    var rows = for i [0:<Size(of: parts)] {
+        var b = parts[i]
+        var label = Text(text: dimLabel(b: b), s: 0.6 in, halign: "left", valign: "top")
+            .Extrude(z: 1 mm)
+            .Color(hex: "#222222")
+            .Move(x: 0 mm, y: 0 - 0.4 in, z: 0 mm)
+        yield b.Solid() + label
+    }
+    return Layout(solids: rows, gap: 1 in)
+}
