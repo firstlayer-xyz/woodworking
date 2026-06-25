@@ -245,3 +245,23 @@ fn Board.CrossLap(width Length, at Length, face String = "top") Board {
         .Move(x: at - width / 2, y: 0 - 0.01 in, z: z)
     return self.withSolid(s: self.solid - cutter)
 }
+
+# Box/finger joint: divide the width into `count` fingers and remove the alternating
+# set over `depth` (the mating board's thickness) at the chosen end. `offset` toggles
+# which set is removed, so two mating boards interlock.
+fn Board.FingerJoint(count Number, depth Length, end String = "right", offset Bool = false) Board {
+    var fw = self.Width() / count
+    var x0 = self.Length() - depth - 0.01 in   # right
+    if end == "left" { x0 = 0 - 0.01 in }
+    var start = 0
+    if offset { start = 1 }
+    var nrem = Ceil(n: (count - start) / 2)     # how many strips get removed
+    if nrem == 0 { return self }
+    var cutters = for j [0:<nrem] {
+        var i = start + 2 * j
+        yield Cube(x: depth + 0.02 in, y: fw + 0.002 in, z: self.Thickness() + 0.02 in)
+            .Move(x: x0, y: i * fw - 0.001 in, z: 0 - 0.01 in)
+    }
+    var all = fold a, b cutters { yield a + b }
+    return self.withSolid(s: self.solid - all)
+}
