@@ -1,0 +1,54 @@
+# A 2x4 / 4x4 stool: maple legs, tenoned aprons, a pine seat — plus a cut sheet.
+# Render the assembled stool with the default entry point, or the BOM with
+# `-entry CutList`.
+# NOTE: pin the import to a release SHA once published. @main is shown pre-release.
+var W = lib "github.com/firstlayer-xyz/woodworking@main"
+
+# Stand a board (X=length) up so its length runs vertically (Z), anchored at origin.
+fn standUp(s Solid) Solid {
+    return s.Rotate(y: 90 deg).AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+}
+
+# Stand a board on edge: length along X, wide face vertical (Z), thickness along Y.
+fn onEdge(s Solid) Solid {
+    return s.Rotate(x: 90 deg).AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+}
+
+fn Main(seat Length = 14 in, seatH Length = 18 in) Solid {
+    var seatTh = 1.5 in
+    var legLen = seatH - seatTh
+    var legSz = 3.5 in                  # 4x4 leg footprint
+    var gap = seat - 2 * legSz          # clear span between facing legs
+    var spec = W.Tenon(length: 1 in, width: 2.5 in, thickness: 0.75 in)
+
+    # Legs: 4x4 maple posts at the four corners.
+    var leg = standUp(s: W.Lumber(size: "4x4", length: legLen).Species(name: "maple").Solid())
+    var far = seat - legSz
+    var legs = Union(arr: [leg, leg.Move(x: far), leg.Move(y: far), leg.Move(x: far, y: far)])
+
+    # Aprons: 2x4 rails, tenoned at both ends; the 1 in tenons embed into the legs.
+    var apron = W.Lumber(size: "2x4", length: gap + 2 in)
+        .Tenon(t: spec, end: "left").Tenon(t: spec, end: "right")
+    var ap = onEdge(s: apron.Solid())
+    var apZ = legLen - 3.5 in
+    var apX = legSz - 1 in                           # start 1 in inside the leg (hidden tenon)
+    var frontApron = ap.Move(x: apX, y: 0 mm,           z: apZ)
+    var backApron  = ap.Move(x: apX, y: seat - 1.5 in, z: apZ)
+    var sideAp = ap.Rotate(z: 90 deg).AlignLeft(pos: 0 mm).AlignFront(pos: 0 mm).AlignBottom(pos: 0 mm)
+    var leftApron  = sideAp.Move(x: 0 mm,          y: apX, z: apZ)
+    var rightApron = sideAp.Move(x: seat - 1.5 in, y: apX, z: apZ)
+
+    var top = W.Sheet(thickness: seatTh, width: seat, length: seat, material: "pine")
+        .Solid().Move(z: legLen)
+
+    return Union(arr: [legs, frontApron, backApron, leftApron, rightApron, top])
+}
+
+# Cut sheet (BOM) for the stool — render with `-entry CutList`.
+fn CutList() []Solid {
+    var legLen = 16.5 in
+    var leg = W.Lumber(size: "4x4", length: legLen).Named(label: "leg (x4)")
+    var apron = W.Lumber(size: "2x4", length: 9 in).Named(label: "apron (x4)")
+    var top = W.Sheet(thickness: 1.5 in, width: 14 in, length: 14 in, material: "pine").Named(label: "seat")
+    return W.CutSheet(parts: [leg, apron, top])
+}
