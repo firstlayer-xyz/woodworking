@@ -1,8 +1,7 @@
 # A 2x4 / 4x4 stool: maple legs, tenoned aprons, a pine seat — plus a cut sheet.
 # Render the assembled stool with the default entry point, or the BOM with
 # `-entry CutList`.
-# NOTE: pin the import to a release SHA once published. @main is shown pre-release.
-var W = lib "github.com/firstlayer-xyz/woodworking@main"
+var W = lib "github.com/firstlayer-xyz/woodworking@540b1a9"
 
 # Stand a board (X=length) up so its length runs vertically (Z), anchored at origin.
 fn standUp(s Solid) Solid {

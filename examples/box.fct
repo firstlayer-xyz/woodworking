@@ -1,6 +1,5 @@
 # Finger-jointed (box-joint) box with an inset bottom panel.
-# NOTE: pin the import to a release SHA once published. @main is shown pre-release.
-var W = lib "github.com/firstlayer-xyz/woodworking@main"
+var W = lib "github.com/firstlayer-xyz/woodworking@540b1a9"
 
 # Stand a flat panel (X=length, Y=height, Z=thickness) up into a wall
 # (X=length, Y=thickness, Z=height), corner-anchored at the origin.

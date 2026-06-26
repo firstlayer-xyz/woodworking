@@ -1,7 +1,5 @@
 # Mitered picture frame.
-# NOTE: pin the import to a release SHA once published
-# (e.g. @a1b2c3d). @main is shown here pre-release.
-var W = lib "github.com/firstlayer-xyz/woodworking@main"
+var W = lib "github.com/firstlayer-xyz/woodworking@540b1a9"
 
 # Four identical rails, each mitered 45° at both ends, placed by 90° rotations
 # about the frame center so the miters mate at the corners.
